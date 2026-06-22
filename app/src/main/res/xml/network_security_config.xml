@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain includeSubdomains="true">api.windy.com</domain>
+    <domain includeSubdomains="true">www.yovisto.com</domain>
+    <domain includeSubdomains="true">skylinx.org</domain>
+    <domain includeSubdomains="true">insecam.org</domain>
+    <domain includeSubdomains="true">webcamtaxi.com</domain>
+    <domain includeSubdomains="true">earthcam.com</domain>
+    <domain includeSubdomains="true">windy.com</domain>
+</network-security-config>

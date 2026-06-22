@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Palantir</string>
+    <string name="globe_mode">Globe</string>
+    <string name="list_mode">Liste</string>
+    <string name="search_placeholder">Rechercher une ville, un pays…</string>
+    <string name="no_results">Aucun résultat trouvé</string>
+    <string name="loading">Chargement…</string>
+    <string name="live">EN DIRECT</string>
+    <string name="cameras_count">%d caméras</string>
+    <string name="camera_detail">Détails de la caméra</string>
+    <string name="close">Fermer</string>
+    <string name="error_load">Erreur de chargement</string>
+    <string name="retry">Réessayer</string>
+    <string name="all_cameras">Toutes les caméras</string>
+    <string name="search_by_city">Rechercher par ville</string>
+    <string name="search_by_country">Rechercher par pays</string>
+    <string name="filter_countries">Filtrer par pays</string>
+    <string name="filter_cities">Filtrer par ville</string>
+    <string name="zoom_in">Zoom avant</string>
+    <string name="zoom_out">Zoom arrière</string>
+    <string name="reset_view">Réinitialiser la vue</string>
+    <string name="streaming">En streaming</string>
+    <string name="offline">Hors ligne</string>
+</resources>

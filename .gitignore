@@ -1,0 +1,37 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+
+# Gradle files
+.gradle/
+build/
+local.properties
+
+# IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+*.DS_Store
+
+# Signing keys
+*.jks
+*.keystore
+*.properties
+
+# Python virtual env
+venv/
+__pycache__/
+*.pyc

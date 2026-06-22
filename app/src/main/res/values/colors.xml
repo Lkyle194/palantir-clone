@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Deep dark background (Palantir-inspired) -->
+    <color name="bg_primary">#0a0a0f</color>
+    <color name="bg_secondary">#12121a</color>
+    <color name="bg_tertiary">#1a1a2e</color>
+    <color name="bg_card">#16162a</color>
+    
+    <!-- Accent colors - cyan/teal like Palantir -->
+    <color name="accent_cyan">#00e5ff</color>
+    <color name="accent_blue">#448aff</color>
+    <color name="accent_teal">#1de9b6</color>
+    <color name="accent_green">#00e676</color>
+    
+    <!-- Text colors -->
+    <color name="text_primary">#e0e0e0</color>
+    <color name="text_secondary">#9e9e9e</color>
+    <color name="text_hint">#616161</color>
+    
+    <!-- Status colors -->
+    <color name="status_live">#ff1744</color>
+    <color name="status_offline">#616161</color>
+    
+    <!-- Globe colors -->
+    <color name="globe_ocean">#0d1b2a</color>
+    <color name="globe_land">#1a3a2a</color>
+    <color name="globe_grid">#1a3a4a</color>
+    <color name="globe_marker">#00e5ff</color>
+    <color name="globe_marker_selected">#ff1744</color>
+    <color name="globe_atmosphere">#1a3a5a</color>
+</resources>
