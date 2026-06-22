@@ -53,6 +53,12 @@ dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
 
+    // Media3 ExoPlayer (native HLS/MP4 playback — fixes black screen)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.ui)
+    implementation(libs.media3.common)
+
     // RecyclerView
     implementation("androidx.recyclerview:recyclerview:1.4.0")
 

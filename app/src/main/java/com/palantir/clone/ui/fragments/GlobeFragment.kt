@@ -1,5 +1,7 @@
 package com.palantir.clone.ui.fragments
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -66,17 +68,80 @@ class GlobeFragment : Fragment() {
             globeView.clearSelection()
             currentCameras = CameraRepository.cameras
             selectedCamera = null
+            hideInfoCard()
             binding.searchEdit.text?.clear()
         }
 
-        // Globe click listener - detect marker taps and open stream
-        globeView.setOnCameraClickListener { camera ->
-            selectedCamera = camera
-            openStreamPlayer(camera)
+        // Globe marker info listener — show info card instead of opening stream directly
+        globeView.setOnMarkerInfoListener { camera, screenX, screenY ->
+            if (camera != null) {
+                selectedCamera = camera
+                showInfoCard(camera)
+            } else {
+                hideInfoCard()
+                selectedCamera = null
+            }
+        }
+
+        // Info card buttons
+        binding.infoWatchBtn.setOnClickListener {
+            selectedCamera?.let { openStreamPlayer(it) }
+        }
+        binding.infoDismissBtn.setOnClickListener {
+            hideInfoCard()
+            globeView.selectCamera(null)
+            selectedCamera = null
         }
 
         // Initial camera list
         globeView.setCameras(currentCameras.toMutableList())
+    }
+
+    private fun showInfoCard(camera: CameraStream) {
+        binding.infoCameraName.text = camera.name
+        binding.infoCameraLocation.text = camera.getDisplayLocation()
+        binding.infoCameraCategory.text = camera.category
+        binding.infoCameraDescription.text = if (camera.description.isNotBlank()) camera.description else "Live camera stream"
+
+        // Cancel any running animation to prevent race conditions
+        val card = binding.cameraInfoCard
+        card.animate().cancel()
+
+        // Animate card in
+        if (card.visibility != View.VISIBLE) {
+            card.visibility = View.VISIBLE
+            card.translationY = 100f
+            card.alpha = 0f
+        }
+        // Always animate to final position (handles case where card is visible but mid-hide)
+        card.translationY = 100f
+        card.alpha = 0f
+        card.animate()
+            .translationY(0f)
+            .alpha(1f)
+            .setDuration(250)
+            .setListener(null)
+            .start()
+    }
+
+    private fun hideInfoCard() {
+        val card = binding.cameraInfoCard
+        // Cancel any running animation to prevent race conditions
+        card.animate().cancel()
+        if (card.visibility == View.VISIBLE) {
+            card.animate()
+                .translationY(100f)
+                .alpha(0f)
+                .setDuration(200)
+                .setListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        card.visibility = View.GONE
+                        card.translationY = 0f
+                        card.alpha = 1f
+                    }
+                })
+                .start()
+        }
     }
 
     private fun filterCameras(query: String) {

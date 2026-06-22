@@ -3,6 +3,18 @@ package com.palantir.clone.data.model
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 
+/**
+ * Type of streaming source — determines how the player renders the content.
+ */
+enum class StreamType {
+    /** HLS (.m3u8) — played natively by ExoPlayer. Most reliable for live TV. */
+    HLS,
+    /** Direct MP4/AVI — played natively by ExoPlayer. Used for VOD / public domain. */
+    MP4,
+    /** WebView embed — fallback for sources that require JavaScript (Windy, etc.) */
+    WEBVIEW
+}
+
 @Parcelize
 data class CameraStream(
     val id: String,
@@ -12,21 +24,26 @@ data class CameraStream(
     val latitude: Double,
     val longitude: Double,
     val thumbnailUrl: String,
-    val youtubeVideoId: String,
+    /** Direct stream URL (HLS .m3u8 or MP4). Used when streamType != WEBVIEW. */
+    val streamUrl: String = "",
+    /** Type of stream source — determines player behavior. */
+    val streamType: StreamType = StreamType.HLS,
+    /** Optional external URL for "Open in Browser" button. */
+    val externalUrl: String = "",
     val category: String,
-    val description: String
+    val description: String,
+    /** Source attribution (e.g. "IPTV-org", "Internet Archive", "DW") */
+    val sourceName: String = ""
 ) : Parcelable {
     fun getCoordinates(): String = String.format("%.4f°, %.4f°", latitude, longitude)
     fun getDisplayLocation(): String = "$city, $country"
 
-    fun getEmbedUrl(): String {
-        // Use embed URL with proper parameters to avoid Error 153
-        // modestbranding=1 removes YouTube logo
-        // rel=0 prevents showing related videos from other channels
-        // playsinline=1 for iOS inline playback
-        return "https://www.youtube.com/embed/$youtubeVideoId?autoplay=1&mute=1&playsinline=1&modestbranding=1&rel=0&showinfo=0"
-    }
+    /** Whether this stream has a playable URL. */
+    fun hasStream(): Boolean = streamUrl.isNotBlank()
 
-    fun getYouTubeWatchUrl(): String = "https://www.youtube.com/watch?v=$youtubeVideoId"
-    fun getYouTubeAppUri(): String = "vnd.youtube:$youtubeVideoId"
+    /** Whether this stream needs a WebView (embed) vs native ExoPlayer. */
+    fun needsWebView(): Boolean = streamType == StreamType.WEBVIEW
+
+    /** Whether this is a live stream (HLS) vs VOD (MP4). */
+    fun isLive(): Boolean = streamType == StreamType.HLS
 }

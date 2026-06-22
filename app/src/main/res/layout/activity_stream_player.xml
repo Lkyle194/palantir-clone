@@ -15,10 +15,10 @@
         android:background="@color/bg_secondary"
         app:navigationIcon="@android:drawable/ic_menu_revert"
         app:navigationIconTint="@color/accent_cyan"
-        app:title="Camera Stream"
+        app:title="Stream Player"
         app:titleTextColor="@color/text_primary" />
 
-    <!-- Video player -->
+    <!-- Video player area -->
     <FrameLayout
         android:id="@+id/player_container"
         android:layout_width="match_parent"
@@ -26,13 +26,32 @@
         android:layout_weight="1"
         android:background="#000000">
 
+        <!-- ExoPlayer view (for HLS/MP4 streams) -->
+        <androidx.media3.ui.PlayerView
+            android:id="@+id/player_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:show_buffering="when_playing"
+            app:use_controller="true"
+            app:show_shuffle_button="false"
+            app:show_subtitle_button="false"
+            android:visibility="gone" />
+
+        <!-- WebView container (for embed streams) -->
+        <FrameLayout
+            android:id="@+id/webview_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
         <!-- Loading overlay -->
         <ProgressBar
             android:id="@+id/loading_indicator"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_gravity="center"
-            android:indeterminateTint="@color/accent_cyan" />
+            android:indeterminateTint="@color/accent_cyan"
+            android:visibility="gone" />
 
         <!-- Error container -->
         <LinearLayout
@@ -77,6 +96,15 @@
                 android:text="Open in Browser"
                 android:textColor="@color/accent_cyan"
                 app:strokeColor="@color/accent_cyan" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/retry_btn"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Retry"
+                android:backgroundTint="@color/accent_cyan" />
         </LinearLayout>
 
     </FrameLayout>
@@ -129,6 +157,7 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/stream_live_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/live_badge_bg"
@@ -140,6 +169,19 @@
                     android:textColor="#ffffff"
                     android:textSize="12sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/stream_source_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/category_badge_bg"
+                    android:paddingStart="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="4dp"
+                    android:textColor="@color/accent_cyan"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/stream_coords"

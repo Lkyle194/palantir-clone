@@ -28,8 +28,11 @@ class GlobeView @JvmOverloads constructor(
     private var autoRotateSpeed = 0.2f
     private var lastInteractionTime = 0L
     private var onCameraClickListener: ((CameraStream) -> Unit)? = null
+    private var onMarkerInfoListener: ((CameraStream?, Float, Float) -> Unit)? = null
     private var pulsePhase = 0f
-    private val markerHitRadius = 28f
+    private val markerHitRadius = 36f
+    // Cache marker screen positions for hit-testing and label drawing
+    private var markerScreenPositions: List<Triple<CameraStream, Float, Float>> = emptyList()
 
     private val frameAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 16L; repeatCount = ValueAnimator.INFINITE
@@ -76,7 +79,7 @@ class GlobeView @JvmOverloads constructor(
 
     private fun tick() {
         val now = System.currentTimeMillis()
-        if (!isDragging && (now - lastInteractionTime) > 3000L) targetRotY += autoRotateSpeed
+        if (!isDragging && selectedCameraId == null && (now - lastInteractionTime) > 3000L) targetRotY += autoRotateSpeed
         rotX += (targetRotX - rotX) * 0.15f
         rotY += (targetRotY - rotY) * 0.15f
         zoom += (targetZoom - zoom) * 0.15f
@@ -239,6 +242,9 @@ class GlobeView @JvmOverloads constructor(
             if (rotated.z > -0.05f) Triple(camera, Pair(centerX + rotated.x * R, centerY - rotated.y * R), rotated.z) else null
         }.sortedBy { it.third }
 
+        // Cache screen positions for hit-testing
+        markerScreenPositions = markersWithDepth.map { Triple(it.first, it.second.first, it.second.second) }
+
         for (item in markersWithDepth) {
             val (camera, pos, depth) = item
             val (sx, sy) = pos
@@ -255,6 +261,9 @@ class GlobeView @JvmOverloads constructor(
                 selectedRingPaint.alpha = (alpha * 200).toInt()
                 canvas.drawCircle(sx, sy, pulseSize, selectedRingPaint)
                 canvas.drawCircle(sx, sy, size, selectedMarkerPaint)
+
+                // Draw leader line + info label above selected marker
+                drawMarkerLabel(canvas, camera, sx, sy, alpha)
             } else {
                 markerGlowPaint.color = Color.argb((alpha * 100).toInt().coerceIn(0, 255), Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
                 canvas.drawCircle(sx, sy, size + 4f, markerGlowPaint)
@@ -264,6 +273,50 @@ class GlobeView @JvmOverloads constructor(
                 canvas.drawCircle(sx, sy, size * 0.35f, innerPaint)
             }
         }
+    }
+
+    private fun drawMarkerLabel(canvas: Canvas, camera: CameraStream, sx: Float, sy: Float, markerAlpha: Float) {
+        val lineLength = 50f
+
+        // Leader line from marker upward
+        val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; color = 0xFF00E5FF.toInt()
+            strokeWidth = 1.5f; alpha = (markerAlpha * 200).toInt()
+        }
+        canvas.drawLine(sx, sy - 14f, sx, sy - 14f - lineLength, linePaint)
+
+        // Small dot at end of line
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL; color = 0xFF00E5FF.toInt(); alpha = (markerAlpha * 220).toInt()
+        }
+        canvas.drawCircle(sx, sy - 14f - lineLength, 3f, dotPaint)
+
+        // Background pill for label
+        val nameText = camera.name
+        val locationText = "${camera.city}, ${camera.country}"
+        val nameWidth = labelPaint.measureText(nameText)
+        val locPaint = Paint(labelPaint).apply { textSize = 22f; color = 0xFFB0BEC5.toInt(); isFakeBoldText = false }
+        val locWidth = locPaint.measureText(locationText)
+        val boxWidth = maxOf(nameWidth, locWidth) + 24f
+        val boxHeight = 52f
+        val boxLeft = sx - boxWidth / 2f
+        val boxTop = sy - 14f - lineLength - boxHeight - 6f
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL; color = 0xDD0D1B2A.toInt()
+        }
+        canvas.drawRoundRect(boxLeft, boxTop, boxLeft + boxWidth, boxTop + boxHeight, 8f, 8f, bgPaint)
+
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; color = 0xFF00E5FF.toInt(); strokeWidth = 1f; alpha = (markerAlpha * 150).toInt()
+        }
+        canvas.drawRoundRect(boxLeft, boxTop, boxLeft + boxWidth, boxTop + boxHeight, 8f, 8f, borderPaint)
+
+        // Text
+        labelPaint.alpha = (markerAlpha * 255).toInt()
+        canvas.drawText(nameText, sx, boxTop + 22f, labelPaint)
+        locPaint.alpha = (markerAlpha * 200).toInt()
+        canvas.drawText(locationText, sx, boxTop + 44f, locPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -304,22 +357,28 @@ class GlobeView @JvmOverloads constructor(
     }
 
     private fun handleTap(tapX: Float, tapY: Float) {
-        val R = effectiveRadius()
-        val adjustedX = (tapX - centerX) / zoom + centerX
-        val adjustedY = (tapY - centerY) / zoom + centerY
+        // Use cached screen positions — markers are drawn in zoom-space, so compare directly
         var closestCamera: CameraStream? = null; var closestDist = Float.MAX_VALUE
-        for (camera in cameras) {
-            val latRad = Math.toRadians(camera.latitude).toFloat()
-            val lonRad = Math.toRadians(camera.longitude).toFloat()
-            val rotated = applyRotation(cos(latRad) * sin(lonRad), sin(latRad), cos(latRad) * cos(lonRad))
-            if (rotated.z > 0f) {
-                val sx = centerX + rotated.x * R; val sy = centerY - rotated.y * R
-                val dist = sqrt((adjustedX - sx) * (adjustedX - sx) + (adjustedY - sy) * (adjustedY - sy))
-                if (dist < markerHitRadius && dist < closestDist) { closestDist = dist; closestCamera = camera }
+        var closestSx = 0f; var closestSy = 0f
+        for ((camera, sx, sy) in markerScreenPositions) {
+            val dist = sqrt((tapX - sx) * (tapX - sx) + (tapY - sy) * (tapY - sy))
+            if (dist < markerHitRadius && dist < closestDist) {
+                closestDist = dist; closestCamera = camera; closestSx = sx; closestSy = sy
             }
         }
-        selectedCameraId = closestCamera?.id
-        if (closestCamera != null) onCameraClickListener?.invoke(closestCamera)
+        if (closestCamera != null) {
+            selectedCameraId = closestCamera.id
+            // Notify info popup (camera + screen position for popup placement)
+            onMarkerInfoListener?.invoke(closestCamera, closestSx, closestSy)
+            // Legacy click listener (opens stream directly if no info listener set)
+            if (onMarkerInfoListener == null) {
+                onCameraClickListener?.invoke(closestCamera)
+            }
+        } else {
+            // Tapped empty space — deselect
+            selectedCameraId = null
+            onMarkerInfoListener?.invoke(null, 0f, 0f)
+        }
         invalidate()
     }
 
@@ -332,6 +391,11 @@ class GlobeView @JvmOverloads constructor(
     fun setTargetRotY(ry: Float) { targetRotY = ry; lastInteractionTime = System.currentTimeMillis() }
     fun clearSelection() { selectedCameraId = null; targetRotX = 0f; targetRotY = 0f; targetZoom = 1f; invalidate() }
     fun setOnCameraClickListener(listener: (CameraStream) -> Unit) { onCameraClickListener = listener }
+    fun setOnMarkerInfoListener(listener: (CameraStream?, Float, Float) -> Unit) {
+        onMarkerInfoListener = { camera, x, y -> listener(camera, x, y) }
+    }
+    fun selectCamera(cameraId: String?) { selectedCameraId = cameraId; invalidate() }
+    fun getSelectedCameraId(): String? = selectedCameraId
     fun rotateTo(latitude: Double, longitude: Double) {
         targetRotY = -longitude.toFloat(); targetRotX = latitude.toFloat() * 0.5f
         lastInteractionTime = System.currentTimeMillis()
