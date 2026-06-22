@@ -18,8 +18,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.hls.HlsMediaSource
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.palantir.clone.data.model.CameraStream
 import com.palantir.clone.data.model.StreamType
 import com.palantir.clone.databinding.ActivityStreamPlayerBinding
@@ -125,12 +123,13 @@ class StreamPlayerActivity : AppCompatActivity() {
             val player = ExoPlayer.Builder(this).build()
             exoPlayer = player
 
-            val mediaItem = MediaItem.fromUri(camera.streamUrl)
-            val mediaSource = HlsMediaSource.Factory(
-                DefaultMediaSourceFactory(this).createDataSourceFactory()
-            ).createMediaSource(mediaItem)
+            // Let ExoPlayer auto-detect HLS from the .m3u8 URL
+            val mediaItem = MediaItem.Builder()
+                .setUri(camera.streamUrl)
+                .setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
+                .build()
 
-            player.setMediaSource(mediaSource)
+            player.setMediaItem(mediaItem)
             player.playWhenReady = true
             player.repeatMode = Player.REPEAT_MODE_OFF
 
